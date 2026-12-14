@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { BoxGeometry, DoubleSide, Shape, ShapeGeometry, Vector3, type BufferGeometry } from 'three'
+import { BoxGeometry, DoubleSide, PlaneGeometry, Vector2, Vector3, type BufferGeometry } from 'three'
 import { hashString } from './palette'
 import { createVelvetMaps, createWoodMaps } from './textures'
 
@@ -9,11 +9,16 @@ import { createVelvetMaps, createWoodMaps } from './textures'
  * flat and pointed, and reads far better even at this level of simplification.
  */
 const LEAF_GEOMETRY = (() => {
-  const s = new Shape()
-  s.moveTo(0, 0)
-  s.bezierCurveTo(0.34, 0.12, 0.42, 0.58, 0, 1)
-  s.bezierCurveTo(-0.42, 0.58, -0.34, 0.12, 0, 0)
-  return new ShapeGeometry(s, 14)
+  const geometry = new PlaneGeometry(1, 1, 8, 18)
+  const position = geometry.attributes.position
+  for (let i = 0; i < position.count; i++) {
+    const across = position.getX(i) * 2
+    const t = position.getY(i) + 0.5
+    const width = Math.max(0.008, Math.sin(Math.PI * t)) ** 0.85
+    position.setXYZ(i, across * width * 0.36, t, 0.06 * t * t + 0.012 * width * (1 - Math.abs(across)))
+  }
+  geometry.computeVertexNormals()
+  return geometry
 })()
 
 const FOLIAGE_TONES = ['#3E5836', '#4A6B41', '#33502E', '#56774A', '#2E4629'] as const
@@ -32,23 +37,58 @@ function cushionGeometry(w: number, h: number, d: number, plump = 0.42): BufferG
   const hit = cushionCache.get(key)
   if (hit) return hit
 
-  const geometry = new BoxGeometry(1, 1, 1, 10, 10, 10)
+  const geometry = new BoxGeometry(1, 1, 1, 16, 16, 16)
   const pos = geometry.attributes.position
+  const normals = geometry.attributes.normal
   const v = new Vector3()
-
-  for (let i = 0; i < pos.count; i += 1) {
+  const exponent = 5.4 - 4 * plump
+  for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i)
-    const spherical = v.clone().normalize().multiplyScalar(0.5)
-    v.lerp(spherical, plump)
-    pos.setXYZ(i, v.x, v.y, v.z)
+    const radius = (Math.abs(v.x) ** exponent + Math.abs(v.y) ** exponent + Math.abs(v.z) ** exponent) ** (1 / exponent)
+    v.multiplyScalar(0.5 / radius)
+    pos.setXYZ(i, v.x * w, v.y * h, v.z * d)
+    v.set(Math.sign(v.x) * Math.abs(v.x) ** (exponent - 1) / w,
+      Math.sign(v.y) * Math.abs(v.y) ** (exponent - 1) / h,
+      Math.sign(v.z) * Math.abs(v.z) ** (exponent - 1) / d).normalize()
+    normals.setXYZ(i, v.x, v.y, v.z)
   }
-
-  pos.needsUpdate = true
-  geometry.scale(w, h, d)
-  geometry.computeVertexNormals()
   cushionCache.set(key, geometry)
   return geometry
 }
+
+// Sculpt the diamond quilting into a continuous front surface. Both the folds and the
+// recessed button wells then catch the moving window and lamp light.
+function quiltedBack(width: number) {
+  const geometry = new PlaneGeometry(width, 0.59, 120, 54)
+  const vertices = geometry.attributes.position
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i)
+    const y = vertices.getY(i)
+    const u = x / 0.29
+    const v = y / 0.15
+    const folds = Math.abs(Math.sin(Math.PI * (u + v / 2)) * Math.sin(Math.PI * (u - v / 2)))
+    const edge = Math.min(1, (width / 2 - Math.abs(x)) * 24, (0.295 - Math.abs(y)) * 35)
+    vertices.setZ(i, 0.016 - y * 0.09 + 0.058 * folds ** 0.48 * edge)
+  }
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+function rolledVelvet(length: number, radius: number) {
+  const end = radius * 0.48
+  const profile = []
+  for (let i = 0; i <= 40; i++) {
+    const theta = Math.PI * i / 40
+    const y = Math.cos(theta)
+    profile.push(new Vector2(radius * Math.sin(theta), -y * end - Math.tanh(y * 10) * (length / 2 - end)))
+  }
+  return profile
+}
+
+const armRoll = rolledVelvet(0.84, 0.19)
+const backRoll = rolledVelvet(1.78, 0.12)
+const turnedFoot = [[0.036, 0], [0.052, 0.012], [0.056, 0.028], [0.04, 0.05],
+  [0.031, 0.069], [0.052, 0.096], [0.061, 0.117], [0.048, 0.143]].map(([r, y]) => new Vector2(r, y))
 
 /**
  * A buttoned Chesterfield in velvet. Purely furniture — it carries no data, it is there
@@ -77,17 +117,21 @@ export function Couch({
   )
 
   const W = 1.78
+  const back = useMemo(() => quiltedBack(W - 0.16), [W])
   const D = 0.84
   const seatH = 0.38
 
   // Warm taupe, a shade or two below the ceramic pots. Cream was too loud, brown vanished
   // into the joinery and green was the wrong note entirely.
   const upholstery = (
-    <meshStandardMaterial
+    <meshPhysicalMaterial
+      sheen={0.85}
+      sheenColor="#C3A78D"
+      sheenRoughness={0.75}
       map={velvet.map}
       normalMap={velvet.normalMap}
       roughnessMap={velvet.roughnessMap}
-      color="#BCA88C"
+      color="#AB8977"
       roughness={0.84}
       metalness={0.04}
       normalScale={[0.7, 0.7]}
@@ -95,17 +139,16 @@ export function Couch({
   )
 
   const buttons: [number, number][] = []
-  for (let row = 0; row < 3; row += 1) {
-    for (let col = 0; col < 6; col += 1) {
-      const stagger = row % 2 === 0 ? 0 : 0.5
-      buttons.push([(col + stagger - 2.75) * 0.3, 0.62 + row * 0.16])
+  for (const row of [-1, 0, 1]) {
+    for (let col = -3; col <= 3; col++) {
+      const x = (col + row / 2) * 0.29
+      if (Math.abs(x) < 0.78) buttons.push([x, row * 0.15])
     }
   }
 
   return (
     <group position={position} rotation={rotation}>
-      <mesh position={[0, seatH * 0.55, 0]} castShadow receiveShadow>
-        <boxGeometry args={[W, seatH, D]} />
+      <mesh position={[0, 0.26, 0]} geometry={cushionGeometry(W, 0.29, D, 0.22)} castShadow receiveShadow>
         {upholstery}
       </mesh>
 
@@ -121,17 +164,19 @@ export function Couch({
       ))}
 
       <mesh position={[0, 0.72, -D / 2 + 0.12]} rotation={[-0.08, 0, 0]} castShadow receiveShadow>
-        <boxGeometry args={[W, 0.7, 0.22]} />
+        <primitive object={cushionGeometry(W, 0.7, 0.22, 0.21)} attach="geometry" />
         {upholstery}
       </mesh>
       <mesh position={[0, 1.05, -D / 2 + 0.1]} rotation={[0, 0, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.12, 0.12, W, 20]} />
+        <latheGeometry args={[backRoll, 48]} />
         {upholstery}
       </mesh>
 
+      <mesh geometry={back} position={[0, 0.74, -0.204]} castShadow receiveShadow>{upholstery}</mesh>
+
       {buttons.map(([bx, by], i) => (
-        <mesh key={i} position={[bx, by, -D / 2 + 0.235]}>
-          <sphereGeometry args={[0.016, 10, 8]} />
+        <mesh key={i} position={[bx, 0.74 + by, -0.183 - by * 0.09]}>
+          <sphereGeometry args={[0.013, 12, 8]} />
           <meshStandardMaterial color="#9A876C" roughness={0.6} />
         </mesh>
       ))}
@@ -139,11 +184,11 @@ export function Couch({
       {[-1, 1].map((side) => (
         <group key={side} position={[side * (W / 2 - 0.09), 0, 0]}>
           <mesh position={[0, 0.62, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.19, 0.19, D, 20]} />
+            <latheGeometry args={[armRoll, 48]} />
             {upholstery}
           </mesh>
           <mesh position={[0, 0.32, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.19, 0.42, D]} />
+            <primitive object={cushionGeometry(0.23, 0.42, D, 0.34)} attach="geometry" />
             {upholstery}
           </mesh>
         </group>
@@ -169,8 +214,8 @@ export function Couch({
       ))}
 
       {([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([sx, sz], i) => (
-        <mesh key={i} position={[sx * (W / 2 - 0.14), 0.06, sz * (D / 2 - 0.14)]} castShadow>
-          <cylinderGeometry args={[0.035, 0.05, 0.12, 12]} />
+        <mesh key={i} position={[sx * (W / 2 - 0.14), 0, sz * (D / 2 - 0.14)]} castShadow>
+          <latheGeometry args={[turnedFoot, 28]} />
           <meshStandardMaterial map={legMaps.map} normalMap={legMaps.normalMap} roughness={0.5} />
         </mesh>
       ))}

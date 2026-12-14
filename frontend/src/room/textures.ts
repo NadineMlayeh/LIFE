@@ -251,7 +251,7 @@ function buildWoodMaps(options: {
       const fibre = fine(u * 4, v * 150, 2) - 0.5
       const pore = fine(u * 26, v * 90, 2) - 0.5
 
-      let t = ring * 0.68 + fibre * 0.3 + pore * 0.16 + 0.12
+      let t = ring * 0.16 + fibre * 0.46 + pore * 0.18 + 0.36
       t = Math.max(0, Math.min(1, t))
 
       const shade = 0.94 + fbm(u * 1.1, v * 1.1, 3) * 0.12
@@ -264,7 +264,7 @@ function buildWoodMaps(options: {
 
       // Darker late-growth rings sit slightly proud and read as rougher.
       height[y * size + x] = t * 0.6 + fibre * 0.4 + 0.2
-      rough[y * size + x] = 0.5 + t * 0.22
+      rough[y * size + x] = 0.79 + t * 0.14
     }
   }
 
@@ -272,7 +272,7 @@ function buildWoodMaps(options: {
 
   return {
     map: finish(canvas, repeat, true),
-    normalMap: heightToNormalTexture(height, size, 2.1, repeat),
+    normalMap: heightToNormalTexture(height, size, 0.28, repeat),
     roughnessMap: grayscaleTexture(rough, size, repeat),
   }
 }
@@ -355,7 +355,7 @@ function buildPlankMaps(options: {
       const ring = Math.pow(Math.abs(Math.sin(ringCoord * Math.PI)), 2.6)
       const fibre = fine(u * 6, v * 220, 2) - 0.5
 
-      let t = ring * 0.55 + fibre * 0.34 + 0.16
+      let t = ring * 0.12 + fibre * 0.44 + 0.38
       t = Math.max(0, Math.min(1, t))
 
       // Per-board colour: some boards are simply darker than their neighbours.
@@ -385,7 +385,7 @@ function buildPlankMaps(options: {
       const dome = Math.sin(withinBoard * Math.PI) * 0.18
       height[y * size + x] = seam ? 0.05 : 0.45 + dome + fibre * 0.25 + ring * 0.12
       // Waxed boards, slightly duller in the seams and along open grain.
-      rough[y * size + x] = seam ? 0.9 : 0.42 + t * 0.2
+      rough[y * size + x] = seam ? 0.91 : 0.76 + t * 0.16
     }
   }
 
@@ -393,7 +393,7 @@ function buildPlankMaps(options: {
 
   return {
     map: finish(canvas, repeat, true),
-    normalMap: heightToNormalTexture(height, size, 1.5, repeat),
+    normalMap: heightToNormalTexture(height, size, 0.35, repeat),
     roughnessMap: grayscaleTexture(rough, size, repeat),
   }
 }
@@ -653,12 +653,13 @@ function buildRugMaps(options: { seed?: number; size?: number }): MaterialMaps {
 
 /** Painted plaster: broad tonal drift plus a fine tooth, deliberately low contrast. */
 export function createPlasterMaps(
-  options: { seed?: number; color?: string; size?: number; repeat?: number } = {},
+  options: { damask?: boolean; seed?: number; color?: string; size?: number; repeat?: number } = {},
 ): MaterialMaps {
   return cached(`plaster:${JSON.stringify(options)}`, () => buildPlasterMaps(options))
 }
 
 function buildPlasterMaps(options: {
+  damask?: boolean
   seed?: number
   color?: string
   size?: number
@@ -698,9 +699,35 @@ function buildPlasterMaps(options: {
 
   ctx.putImageData(image, 0, 0)
 
+  if (options.damask) {
+    // Mirrored acanthus leaves in a half-drop repeat, printed over the plaster grain.
+    const cell = size / 4
+    for (let row = -1; row <= 4; row++) {
+      for (let col = -1; col <= 4; col++) {
+        ctx.save()
+        ctx.translate((col + (row & 1) / 2) * cell, row * cell)
+        ctx.scale(cell, cell)
+        ctx.strokeStyle = 'rgba(209,181,115,0.46)'
+        ctx.fillStyle = 'rgba(213,188,135,0.14)'
+        ctx.lineWidth = 0.012
+        for (let side = 0; side < 2; side++) {
+          ctx.scale(-1, 1)
+          ctx.beginPath()
+          ctx.moveTo(0, 0.42)
+          ctx.bezierCurveTo(0.04, 0.12, 0.39, 0.12, 0.27, -0.13)
+          ctx.bezierCurveTo(0.26, 0.02, 0.09, -0.05, 0, -0.38)
+          ctx.bezierCurveTo(0.16, -0.18, 0.19, 0.03, 0, 0.42)
+          ctx.fill()
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
+    }
+  }
+
   return {
     map: finish(canvas, repeat, true),
-    normalMap: heightToNormalTexture(height, size, 0.7, repeat),
+    normalMap: heightToNormalTexture(height, size, 0.18, repeat),
     roughnessMap: grayscaleTexture(rough, size, repeat),
   }
 }
@@ -807,7 +834,7 @@ function buildVelvetMaps(options: {
 
   return {
     map: finish(canvas, repeat, true),
-    normalMap: heightToNormalTexture(height, size, 1.1, repeat),
+    normalMap: heightToNormalTexture(height, size, 0.25, repeat),
     roughnessMap: grayscaleTexture(rough, size, repeat),
   }
 }

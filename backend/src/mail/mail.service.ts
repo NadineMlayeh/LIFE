@@ -32,6 +32,9 @@ export class MailService {
     this.transporter = createTransport({
       host: process.env.SMTP_HOST ?? 'localhost',
       port,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 12000,
       // 465 is TLS from the first byte; 587 starts plain and upgrades.
       secure: port === 465,
       ignoreTLS: !authenticated,
@@ -42,8 +45,26 @@ export class MailService {
     });
   }
 
+  private async send(message: { from: string; to: string; subject: string; text: string; html: string }) {
+    const key = process.env.RESEND_API_KEY;
+    if (!key) {
+      await this.transporter.sendMail(message);
+      return;
+    }
+
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) {
+      throw new Error(`Resend rejected the message (HTTP ${response.status})`);
+    }
+  }
+
   async sendVerificationEmail(to: string, verificationUrl: string): Promise<void> {
-    await this.transporter.sendMail({
+    await this.send({
       from: this.from,
       to,
       subject: 'Verify your LIFE account',
@@ -69,7 +90,7 @@ export class MailService {
   }
 
   async sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
-    await this.transporter.sendMail({
+    await this.send({
       from: this.from,
       to,
       subject: 'Reset your LIFE password',

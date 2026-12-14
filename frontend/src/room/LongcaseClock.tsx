@@ -1,3 +1,4 @@
+import { TimberGeometry } from './Joinery'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef, useState } from 'react'
 import type { Group } from 'three'
@@ -116,32 +117,32 @@ export function LongcaseClock({
     >
       {/* ---------- plinth ---------- */}
       <mesh position={[0, PLINTH_H / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.44, PLINTH_H, 0.27]} />
+        <TimberGeometry args={[0.44, PLINTH_H, 0.27]} />
         {wood}
       </mesh>
       <mesh position={[0, 0.025, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.5, 0.05, 0.31]} />
+        <TimberGeometry args={[0.5, 0.05, 0.31]} />
         {wood}
       </mesh>
       <mesh position={[0, PLINTH_H, 0]} castShadow>
-        <boxGeometry args={[0.47, 0.035, 0.29]} />
+        <TimberGeometry args={[0.47, 0.035, 0.29]} />
         {wood}
       </mesh>
       {/* raised plinth panel */}
       <mesh position={[0, PLINTH_H / 2, 0.142]}>
-        <boxGeometry args={[0.3, PLINTH_H * 0.6, 0.012]} />
+        <TimberGeometry args={[0.3, PLINTH_H * 0.6, 0.012]} />
         <meshStandardMaterial map={caseMaps.map} roughness={0.45} metalness={0.05} />
       </mesh>
 
       {/* ---------- trunk ---------- */}
       <mesh position={[0, PLINTH_H + TRUNK_H / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.34, TRUNK_H, 0.23]} />
+        <TimberGeometry args={[0.34, TRUNK_H, 0.23]} />
         {wood}
       </mesh>
 
       {/* trunk door, slightly proud, with a brass escutcheon */}
       <mesh position={[0, PLINTH_H + TRUNK_H / 2, 0.122]} castShadow>
-        <boxGeometry args={[0.27, TRUNK_H * 0.88, 0.018]} />
+        <TimberGeometry args={[0.27, TRUNK_H * 0.88, 0.018]} />
         <meshStandardMaterial map={caseMaps.map} roughness={0.45} metalness={0.05} />
       </mesh>
       <mesh position={[0.1, PLINTH_H + TRUNK_H / 2, 0.135]}>
@@ -173,11 +174,11 @@ export function LongcaseClock({
 
       {/* ---------- hood ---------- */}
       <mesh position={[0, PLINTH_H + TRUNK_H + HOOD_H / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.48, HOOD_H, 0.29]} />
+        <TimberGeometry args={[0.48, HOOD_H, 0.29]} />
         {wood}
       </mesh>
       <mesh position={[0, PLINTH_H + TRUNK_H + 0.015, 0]} castShadow>
-        <boxGeometry args={[0.52, 0.04, 0.32]} />
+        <TimberGeometry args={[0.52, 0.04, 0.32]} />
         {wood}
       </mesh>
 
@@ -256,7 +257,7 @@ export function LongcaseClock({
 
       {/* ---------- pediment and finials ---------- */}
       <mesh position={[0, TOTAL_H + 0.02, 0]} castShadow>
-        <boxGeometry args={[0.54, 0.05, 0.33]} />
+        <TimberGeometry args={[0.54, 0.05, 0.33]} />
         {wood}
       </mesh>
       {/* a shallow arched crest rather than a flat top */}

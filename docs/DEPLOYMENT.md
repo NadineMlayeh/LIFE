@@ -112,7 +112,7 @@ has a single seam, and which side of it is in use is decided entirely by configu
 
 ## 3. Email
 
-The application speaks plain SMTP and **names no provider anywhere in its code**. Which service
+The default transport is SMTP. To send over HTTPS instead, set RESEND_API_KEY and MAIL_FROM on the backend deployment, using a sender on your verified Resend domain. Redeploy after changing these values. Inspect the provider delivery log for rejections, bounces and suppressions. Which service
 carries the mail is four environment variables, so this is a decision you can change later for
 free.
 

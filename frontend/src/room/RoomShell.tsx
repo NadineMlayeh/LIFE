@@ -6,6 +6,7 @@ import {
   createPaintedMaps,
   createPlankMaps,
   createPlasterMaps,
+  createRugMaps,
   createValanceTexture,
   createVelvetMaps,
   createWoodMaps,
@@ -38,7 +39,7 @@ const WIN_Y1 = WIN.centerY + WIN.height / 2
 function useSkyTexture(lighting: DayLighting) {
   return useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = 64
+    canvas.width = 256
     canvas.height = 256
     const ctx = canvas.getContext('2d')!
 
@@ -53,7 +54,7 @@ function useSkyTexture(lighting: DayLighting) {
       ctx.globalAlpha = 0.9
       ctx.fillStyle = '#EAF0FA'
       ctx.beginPath()
-      ctx.arc(canvas.width * 0.66, canvas.height * 0.2, 8, 0, Math.PI * 2)
+      ctx.arc(canvas.width * 0.66, canvas.height * 0.2, 5, 0, Math.PI * 2)
       ctx.fill()
       ctx.globalAlpha = 1
     }
@@ -100,6 +101,13 @@ export function RoomShell({
     [],
   )
 
+  const damask = useMemo(
+    () => createPlasterMaps({ seed: 44, color: '#C9B699', size: 512, repeat: 3, damask: true }),
+    [],
+  )
+
+  const rug = useMemo(() => createRugMaps({ seed: 51, size: 768 }), [])
+
   const ceilingMaps = useMemo(
     () => createPlasterMaps({ seed: 61, color: '#F7EFE2', size: 512, repeat: 3 }),
     [],
@@ -138,6 +146,11 @@ export function RoomShell({
         />
       </mesh>
 
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.26, 0.008, -1.36]} receiveShadow>
+        <planeGeometry args={[3.8, 2.32]} />
+        <meshStandardMaterial map={rug.map} normalMap={rug.normalMap} roughnessMap={rug.roughnessMap} roughness={1} />
+      </mesh>
+
       {/* ceiling */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, WALL_HEIGHT, 0]} receiveShadow>
         <planeGeometry args={[ROOM_WIDTH, ROOM_DEPTH]} />
@@ -153,7 +166,7 @@ export function RoomShell({
       {/* back wall */}
       <mesh position={[0, WALL_HEIGHT / 2, -HALF_D]} receiveShadow>
         <planeGeometry args={[ROOM_WIDTH, WALL_HEIGHT]} />
-        {wallMaterial}
+        <meshStandardMaterial map={damask.map} normalMap={damask.normalMap} roughness={0.88} />
       </mesh>
 
       {/* Left wall in four solid pieces around the opening. Built as boxes in world space

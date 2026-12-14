@@ -120,7 +120,7 @@ export function AuthStage({ children }: { children: ReactNode }) {
       className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-6"
       // A warmer base than pure dark brown: the whole card is gold, and gold on a cold ground
       // looks like jewellery on velvet rather than a lit room.
-      style={{ backgroundColor: "#241708" }}
+      style={{ background: "radial-gradient(ellipse at 40% 28%, #514031, #2d211c 58%, #171414)" }}
     >
       {/* Papered wall. A damask motif at low contrast — you should feel it rather than see it,
           the way a real wallpaper reads across a dark room. It is also the only structure the

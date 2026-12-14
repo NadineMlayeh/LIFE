@@ -1,3 +1,4 @@
+import { TimberGeometry } from './Joinery'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef, useState } from 'react'
 import type { Group } from 'three'
@@ -154,7 +155,7 @@ export function Bookshelf({
           onOpenShelf()
         }}
       >
-        <boxGeometry args={[SHELF_WIDTH, CASE_HEIGHT, 0.03]} />
+        <TimberGeometry args={[SHELF_WIDTH, CASE_HEIGHT, 0.03]} />
         <meshStandardMaterial
           map={panelMaps.map}
           normalMap={panelMaps.normalMap}
@@ -172,7 +173,7 @@ export function Bookshelf({
           castShadow
           receiveShadow
         >
-          <boxGeometry args={[BOARD, CASE_HEIGHT, SHELF_DEPTH]} />
+          <TimberGeometry args={[BOARD, CASE_HEIGHT, SHELF_DEPTH]} />
           <meshStandardMaterial
             map={caseMaps.map}
             normalMap={caseMaps.normalMap}
@@ -185,7 +186,7 @@ export function Bookshelf({
       {/* shelf boards, including top and bottom */}
       {Array.from({ length: SHELF_COUNT + 1 }).map((_, i) => (
         <mesh key={i} position={[0, i * shelfGap, 0]} castShadow receiveShadow>
-          <boxGeometry args={[SHELF_WIDTH, BOARD, SHELF_DEPTH]} />
+          <TimberGeometry args={[SHELF_WIDTH, BOARD, SHELF_DEPTH]} />
           <meshStandardMaterial
             map={caseMaps.map}
             normalMap={caseMaps.normalMap}
@@ -204,7 +205,7 @@ export function Bookshelf({
           <group key={`light-${i}`}>
             {/* the visible strip, tucked behind the shelf's front edge */}
             <mesh position={[0, y, SHELF_DEPTH / 2 - 0.055]}>
-              <boxGeometry args={[SHELF_WIDTH - 0.14, 0.012, 0.016]} />
+              <TimberGeometry args={[SHELF_WIDTH - 0.14, 0.012, 0.016]} />
               <meshBasicMaterial color="#FFE3B4" toneMapped={false} />
             </mesh>
             {/* One unshadowed fill per shelf. Every extra point light costs shader work, so
@@ -222,22 +223,22 @@ export function Bookshelf({
 
       {/* moulded cornice, in two steps so the case doesn't end on a bare edge */}
       <mesh position={[0, CASE_HEIGHT + 0.035, 0.01]} castShadow>
-        <boxGeometry args={[SHELF_WIDTH + 0.07, 0.05, SHELF_DEPTH + 0.04]} />
+        <TimberGeometry args={[SHELF_WIDTH + 0.07, 0.05, SHELF_DEPTH + 0.04]} />
         <meshStandardMaterial map={caseMaps.map} normalMap={caseMaps.normalMap} roughness={0.5} />
       </mesh>
       <mesh position={[0, CASE_HEIGHT + 0.085, 0.02]} castShadow>
-        <boxGeometry args={[SHELF_WIDTH + 0.13, 0.055, SHELF_DEPTH + 0.08]} />
+        <TimberGeometry args={[SHELF_WIDTH + 0.13, 0.055, SHELF_DEPTH + 0.08]} />
         <meshStandardMaterial map={caseMaps.map} normalMap={caseMaps.normalMap} roughness={0.5} />
       </mesh>
       {/* gilt bead along the cornice, tying it to the rest of the room's brass */}
       <mesh position={[0, CASE_HEIGHT + 0.058, SHELF_DEPTH / 2 + 0.042]}>
-        <boxGeometry args={[SHELF_WIDTH + 0.09, 0.012, 0.012]} />
+        <TimberGeometry args={[SHELF_WIDTH + 0.09, 0.012, 0.012]} />
         <meshStandardMaterial color={PALETTE.brass} roughness={0.35} metalness={0.85} />
       </mesh>
 
       {/* plinth */}
       <mesh position={[0, 0.045, 0.01]} castShadow receiveShadow>
-        <boxGeometry args={[SHELF_WIDTH + 0.08, 0.09, SHELF_DEPTH + 0.04]} />
+        <TimberGeometry args={[SHELF_WIDTH + 0.08, 0.09, SHELF_DEPTH + 0.04]} />
         <meshStandardMaterial map={caseMaps.map} normalMap={caseMaps.normalMap} roughness={0.55} />
       </mesh>
 

@@ -4,7 +4,9 @@ import { useMemo, useRef, useState } from 'react'
 import {
   ACESFilmicToneMapping,
   BackSide,
-  IcosahedronGeometry,
+  Float32BufferAttribute,
+  SphereGeometry,
+  Color,
   MathUtils,
   Vector3,
   type BufferGeometry,
@@ -105,12 +107,18 @@ function Sky({ lighting }: { lighting: DayLighting }) {
         </mesh>
         <mesh position={[0, 0, -0.1]}>
           <circleGeometry args={[lighting.moon ? 5 : 7, 48]} />
-          <meshBasicMaterial
-            color={lighting.moon ? '#9FB0CE' : lighting.sunColor}
+          <shaderMaterial
             transparent
-            opacity={lighting.moon ? 0.16 : 0.24}
-            toneMapped={false}
-            fog={false}
+            depthWrite={false}
+            uniforms={{ tint: { value: new Color(lighting.moon ? '#ADC3E9' : lighting.sunColor) } }}
+            vertexShader={`varying vec2 tex; void main() {
+              tex = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }`}
+            fragmentShader={`uniform vec3 tint; varying vec2 tex; void main() {
+              float radius = length(tex - 0.5) * 2.0;
+              gl_FragColor = vec4(tint, 0.32 * pow(max(1.0 - radius, 0.0), 2.6));
+              #include <colorspace_fragment>
+            }`}
           />
         </mesh>
       </group>
@@ -139,24 +147,22 @@ function bumpyBall(radius: number, seed: number): BufferGeometry {
   const cached = ballCache.get(key)
   if (cached) return cached
 
-  const geometry = new IcosahedronGeometry(radius, 3)
+  const geometry = new SphereGeometry(radius, 48, 28)
   const position = geometry.attributes.position
-  let a = seed >>> 0
-  const rand = () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-
-  for (let i = 0; i < position.count; i += 1) {
+  const colors = []
+  for (let i = 0; i < position.count; i++) {
     const x = position.getX(i)
     const y = position.getY(i)
     const z = position.getZ(i)
-    const push = 1 + (rand() - 0.5) * 0.22
-    // Flattened on top, as a hedge that has been cut is.
-    position.setXYZ(i, x * push, Math.min(y * push, radius * 0.72), z * push)
+    // Sample at the surface position so duplicated seam vertices deform identically.
+    const broad = Math.sin(x * 18 + seed) * Math.cos(z * 15 - y * 12)
+    const leaf = Math.sin(x * 103 + z * 69) * Math.cos(y * 112 + seed)
+    const push = 1 + 0.065 * broad + 0.027 * leaf
+    position.setXYZ(i, x * push, Math.min(y, radius * 0.76) * push, z * push)
+    const tone = 0.77 + 0.15 * broad + 0.13 * leaf + 0.11 * y / radius
+    colors.push(tone, tone, tone * 0.96)
   }
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
   geometry.computeVertexNormals()
   ballCache.set(key, geometry)
   return geometry
@@ -197,7 +203,7 @@ function Hedge({
           castShadow
           receiveShadow
         >
-          <meshStandardMaterial color={blob.tint} roughness={1} flatShading />
+          <meshStandardMaterial color={blob.tint} roughness={0.91} vertexColors />
         </mesh>
       ))}
     </group>
@@ -237,6 +243,27 @@ function Facade({ lampOn }: { lampOn: boolean }) {
         />
       </mesh>
 
+      {/* String courses and engaged pilasters give the garden elevation depth. */}
+      {[0.69, 3.14, 3.29].map((y) => (
+        <mesh key={y} position={[0, y, 0.22]} castShadow>
+          <boxGeometry args={[10, 0.09, 0.14]} />
+          <meshStandardMaterial color="#D9C6A5" roughness={0.84} />
+        </mesh>
+      ))}
+      {[-3.3, -0.25, 3.24].map((x) => (
+        <group key={x} position={[x, 0, 0.22]}>
+          <mesh position={[0, 1.87, 0]} castShadow>
+            <boxGeometry args={[0.24, 2.52, 0.18]} />
+            <meshStandardMaterial color="#CBB798" roughness={0.88} />
+          </mesh>
+          {[0.76, 2.98].map((y) => (
+            <mesh key={y} position={[0, y, 0.025]} castShadow>
+              <boxGeometry args={[0.37, 0.15, 0.24]} />
+              <meshStandardMaterial color="#D9C6A5" roughness={0.84} />
+            </mesh>
+          ))}
+        </group>
+      ))}
       {/* Stone plinth along the base, where render would be worn by rain. */}
       <mesh position={[0, 0.3, 0.07]} receiveShadow castShadow>
         <boxGeometry args={[10, 0.6, 0.54]} />
@@ -439,7 +466,7 @@ export function OutsideScene({
   paused = false,
 }: {
   unreadLetters: number
-  onOpenMailbox: () => void
+  onOpenMailbox?: () => void
   onGoInside: () => void
   onHoverObject: (label: string | null) => void
   /** The tour points this at the post box; everything else stands back. */
@@ -513,13 +540,13 @@ export function OutsideScene({
         <Facade lampOn={lampOn} />
       </group>
 
-      <Mailbox
+      {onOpenMailbox && <Mailbox
         position={[-1.3, 0, 0.5]}
         rotation={[0, 0.6, 0]}
         unread={unreadLetters}
         onOpen={onOpenMailbox}
         onHover={onHoverObject}
-      />
+      />}
     </Canvas>
   )
 }

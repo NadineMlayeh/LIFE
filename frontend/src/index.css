@@ -275,3 +275,10 @@ body {
 .paper-scroll::-webkit-scrollbar-thumb:hover {
   background-color: rgba(122, 91, 38, 0.55);
 }
+
+/* A binder's marbled endpaper band across the head of each archive sheet. */
+.paper > header {
+  border-top: 4px solid transparent;
+  border-image: repeating-linear-gradient(112deg, #50392e 0 7px, #ae955d 8px, #654039 10px, #d4c3a0 12px, #634638 15px) 1;
+  background: linear-gradient(180deg, rgba(173, 145, 82, 0.12), transparent);
+}

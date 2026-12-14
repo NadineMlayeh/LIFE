@@ -12,7 +12,7 @@ import {
 import { Throttle } from '../common/rate-limit.guard.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser, type RequestUser } from './current-user.decorator.js';
-import { EmailDto } from './dto/email.dto.js';
+import { EmailDto, ResendDto } from './dto/email.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RequestPasswordResetDto, ResetPasswordDto } from './dto/password-reset.dto.js';
 import { SignupDto } from './dto/signup.dto.js';
@@ -54,7 +54,7 @@ export class AuthController {
   @Throttle(4, 3600)
   @Post('resend-verification')
   @HttpCode(HttpStatus.OK)
-  resendVerification(@Body() dto: EmailDto) {
+  resendVerification(@Body() dto: ResendDto) {
     return this.authService.resendVerification(dto.email);
   }
 

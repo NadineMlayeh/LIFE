@@ -208,8 +208,8 @@ function EnterForm({ active }: { active: boolean }) {
   async function onResend() {
     setNotice(null);
     try {
-      await authService.resendVerification(identifier.trim());
-      setNotice("Sent. Look in your inbox again.");
+      const result = await authService.resendVerification(identifier.trim());
+      setNotice(result.message);
     } catch (err) {
       setNotice(getErrorMessage(err, "Could not send it again."));
     }
@@ -495,8 +495,8 @@ function LetterSent({
           type="button"
           onClick={async () => {
             try {
-              await authService.resendVerification(email);
-              setNotice("Sent again.");
+              const result = await authService.resendVerification(email);
+              setNotice(result.message);
             } catch (err) {
               setNotice(getErrorMessage(err, "Could not send it again."));
             }

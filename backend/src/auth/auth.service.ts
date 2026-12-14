@@ -208,15 +208,27 @@ export class AuthService {
     return { message: 'Email verified. You can now log in.' };
   }
 
-  async resendVerification(email: string): Promise<{ message: string }> {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+  async resendVerification(identifier: string): Promise<{ message: string }> {
+    const user = await this.prisma.user.findFirst({
+      where: identifier.includes('@')
+        ? { email: { equals: identifier.trim(), mode: 'insensitive' } }
+        : { usernameLower: identifier.trim().toLowerCase() },
+    });
 
     if (user && !user.emailVerified) {
-      await this.sendVerificationToken(user.id, user.email);
+      const active = await this.prisma.emailVerificationToken.findFirst({
+        where: { userId: user.id, usedAt: null, expiresAt: { gt: new Date() } },
+        orderBy: { expiresAt: 'desc' },
+      });
+      if (active) {
+        await this.postVerificationLink(user.email, active.token);
+      } else {
+        await this.sendVerificationToken(user.id, user.email);
+      }
     }
 
     // Same reasoning as the reset route: the answer must not depend on whether the letter went.
-    return { message: 'If that account exists and is unverified, a new link has been sent.' };
+    return { message: 'Check your inbox and spam folder for your verification letter.' };
   }
 
   async findUserById(id: string) {
@@ -305,6 +317,10 @@ export class AuthService {
       },
     });
 
+    return this.postVerificationLink(email, token);
+  }
+
+  private postVerificationLink(email: string, token: string): Promise<boolean> {
     const appUrl = process.env.APP_URL ?? 'http://localhost:5173';
     return this.deliver(
       () => this.mail.sendVerificationEmail(email, `${appUrl}/verify?token=${token}`),

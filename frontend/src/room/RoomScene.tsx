@@ -1,4 +1,4 @@
-import { Environment, Lightformer } from '@react-three/drei'
+import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef, useState } from 'react'
 import { ACESFilmicToneMapping, MathUtils, Vector3 } from 'three'
@@ -101,7 +101,7 @@ function Lighting({
           to zero — mounting and unmounting it changed the scene's light count, which forces
           three.js to recompile every material's shader. That recompile was the freeze on
           flicking the switch. Never add or remove lights at runtime; only change intensity. */}
-      <ambientLight color="#FFD2A0" intensity={lampOn ? 0.42 : 0} />
+      <ambientLight color="#FFD2A0" intensity={lampOn ? 0.26 : 0} />
 
       {/* the sun, coming through the window on the left */}
       <directionalLight
@@ -214,6 +214,8 @@ export function RoomScene({
         />
       </Environment>
 
+      <ContactShadows position={[0, 0.012, -0.2]} scale={7.4} resolution={512}
+        frames={1} far={1.45} blur={2.6} opacity={0.36} color="#413126" />
       <CameraRig focus={focus} parallax={focus === 'overview'} />
 
       <RoomShell

@@ -14,6 +14,8 @@ import type { Book, SharedView } from '../types'
 
 const RoomScene = lazy(() => import('../room/RoomScene').then((m) => ({ default: m.RoomScene })))
 
+const OutsideScene = lazy(() => import('../room/OutsideScene').then((m) => ({ default: m.OutsideScene })))
+
 /**
  * Visiting someone's room.
  *
@@ -32,6 +34,12 @@ export function VisitPage() {
   const [view, setView] = useState<SharedView | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [outside, setOutside] = useState(false)
+  function move(outdoors: boolean) {
+    setOutside(outdoors)
+    setHovered(null)
+    setFocus('overview')
+  }
   const [focus, setFocus] = useState<FocusTarget>('overview')
   const [hovered, setHovered] = useState<string | null>(null)
   const [panel, setPanel] = useState<
@@ -172,7 +180,9 @@ export function VisitPage() {
           </Centred>
         }
       >
-        <RoomScene
+        {outside ? (
+          <OutsideScene unreadLetters={0} onGoInside={() => move(false)} onHoverObject={setHovered} />
+        ) : <RoomScene
           books={books}
           eventCount={view.events.length}
           visitedCountries={view.visitedCountries}
@@ -184,20 +194,18 @@ export function VisitPage() {
           onOpenMap={openIf(has.map, 'map')}
           onOpenIdentity={openIf(has.identity, 'identity')}
           onOpenGallery={openIf(has.gallery, 'gallery')}
-          // A visitor stays in the room. Someone else's garden and their post are not part of
-          // what was shared, and the window is not a door you get to use in another life.
-          onGoOutside={() => {}}
+          onGoOutside={() => move(true)}
           onHoverObject={setHovered}
           paused={panel !== null}
-        />
+        />}
       </Suspense>
 
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-6">
         <div className="flex w-full items-start justify-between">
-          <div>
+          <div className="rounded-sm bg-[#f4ead9]/90 px-3 py-2 shadow-sm">
             <p className="text-[11px] tracking-[0.2em] text-[#8A6B4A] uppercase">Visiting</p>
             <h1 className="mt-1 text-lg tracking-tight text-[#5C4630]">
-              {view.owner.username}&rsquo;s room
+              {view.owner.username}&rsquo;s {outside ? 'garden' : 'room'}
             </h1>
           </div>
 
@@ -224,12 +232,12 @@ export function VisitPage() {
             )}
           </p>
 
-          {focus !== 'overview' && (
+          {(outside || focus !== 'overview') && (
             <button
-              onClick={() => setFocus('overview')}
+              onClick={() => move(false)}
               className="pointer-events-auto rounded-full border border-[#C9A77C]/60 bg-[#F6EBDA]/80 px-4 py-1.5 text-xs text-[#5C4630] backdrop-blur transition hover:bg-[#F6EBDA]"
             >
-              Step back
+              {outside ? 'Back inside' : 'Step back'}
             </button>
           )}
         </div>
